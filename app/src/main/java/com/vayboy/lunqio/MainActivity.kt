@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Menu
@@ -89,6 +90,7 @@ fun LunqioApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("lunqio_settings", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf(0) }
+    var activeWindow by remember { mutableStateOf("main") }
     var themeMode by remember { mutableStateOf(prefs.getString("theme_mode", "system") ?: "system") }
     var accent by remember { mutableStateOf(prefs.getInt("accent_color", AccentChoices.first())) }
     var compact by remember { mutableStateOf(prefs.getBoolean("compact_ui", false)) }
@@ -163,51 +165,73 @@ fun LunqioApp() {
                         Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { selectedTab = 4 }) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Меню",
+                        IconButton(onClick = {
+                            if (activeWindow == "main") activeWindow = "menu" else activeWindow = "main"
+                        }) {
+                            Icon(if (activeWindow == "main") Icons.Rounded.Menu else Icons.Rounded.ArrowBack,
+                                contentDescription = if (activeWindow == "main") "Меню" else "Назад",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }
-                        Text(listOf("Lunqio", "Контакты", "Звонки", "Профиль", "Настройки")[selectedTab],
-                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                        val headerTitle = when (activeWindow) {
+                            "menu" -> "Меню Lunqio"
+                            "more" -> "Дополнительно"
+                            "search" -> "Поиск"
+                            else -> listOf("Lunqio", "Контакты", "Звонки", "Профиль", "Настройки")[selectedTab]
+                        }
+                        Text(headerTitle, modifier = Modifier.weight(1f).padding(start = 4.dp),
                             fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        IconButton(onClick = { selectedTab = if (selectedTab == 0) 1 else 0 }) {
-                            Icon(Icons.Rounded.Search, contentDescription = "Поиск",
-                                tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        IconButton(onClick = { selectedTab = 4 }) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "Ещё",
-                                tint = MaterialTheme.colorScheme.onSurface)
+                        if (activeWindow == "main") {
+                            IconButton(onClick = { activeWindow = "search" }) {
+                                Icon(Icons.Rounded.Search, contentDescription = "Поиск",
+                                    tint = MaterialTheme.colorScheme.onSurface)
+                            }
+                            IconButton(onClick = { activeWindow = "more" }) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "Ещё",
+                                    tint = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
                     }
-                    when (selectedTab) {
-                        0 -> ChatsScreen(onFindPeople = { selectedTab = 1 })
-                        1 -> Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) { PhoneSearchScreen(compact = compact) }
-                        2 -> CallsScreen()
-                        3 -> Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            ProfileScreen(
-                                displayName, { displayName = it; prefs.edit().putString("profile_name", it).apply() },
-                                username, { username = it; prefs.edit().putString("profile_username", it).apply() },
-                                about, { about = it; prefs.edit().putString("profile_about", it).apply() },
-                                track, { track = it; prefs.edit().putString("profile_track", it).apply() },
-                                artist, { artist = it; prefs.edit().putString("profile_artist", it).apply() },
-                                trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
-                            )
-                        }
-                        4 -> Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            SettingsScreen(
-                                themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
-                                accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
-                                compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
-                                showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
-                                readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
-                                discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
-                            )
+                    when (activeWindow) {
+                        "menu" -> MenuWindow(
+                            onSelect = { tab -> selectedTab = tab; activeWindow = "main" }
+                        )
+                        "more" -> MoreWindow(
+                            onSelect = { tab -> selectedTab = tab; activeWindow = "main" },
+                            onSearch = { activeWindow = "search" }
+                        )
+                        "search" -> SearchWindow(
+                            onFindByPhone = { selectedTab = 1; activeWindow = "main" }
+                        )
+                        else -> when (selectedTab) {
+                            0 -> ChatsScreen(onFindPeople = { selectedTab = 1; activeWindow = "main" })
+                            1 -> Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) { PhoneSearchScreen(compact = compact) }
+                            2 -> CallsScreen()
+                            3 -> Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                ProfileScreen(
+                                    displayName, { displayName = it; prefs.edit().putString("profile_name", it).apply() },
+                                    username, { username = it; prefs.edit().putString("profile_username", it).apply() },
+                                    about, { about = it; prefs.edit().putString("profile_about", it).apply() },
+                                    track, { track = it; prefs.edit().putString("profile_track", it).apply() },
+                                    artist, { artist = it; prefs.edit().putString("profile_artist", it).apply() },
+                                    trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
+                                )
+                            }
+                            4 -> Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                SettingsScreen(
+                                    themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
+                                    accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
+                                    compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
+                                    showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
+                                    readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
+                                    discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
+                                )
+                            }
                         }
                     }
                 }
@@ -558,5 +582,93 @@ private fun CallsScreen() {
             }
         }
         Text("Экран истории вызовов. Реальные аудио- и видеозвонки потребуют подключения отдельного сервиса связи.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+    }
+}
+
+@Composable
+private fun MenuWindow(onSelect: (Int) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(58.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center) { Text("🐧", fontSize = 30.sp) }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Твой профиль", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("@lunqio_user", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                }
+                Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    modifier = Modifier.clickable { onSelect(3) })
+            }
+        }
+        Text("РАЗДЕЛЫ", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+        MenuEntry("Сообщения", "Все личные и групповые чаты") { onSelect(0) }
+        MenuEntry("Контакты", "Найти людей по номеру телефона") { onSelect(1) }
+        MenuEntry("Звонки", "История вызовов") { onSelect(2) }
+        MenuEntry("Профиль", "Имя, статус и музыка") { onSelect(3) }
+        MenuEntry("Настройки", "Тема, приватность и оформление") { onSelect(4) }
+    }
+}
+
+@Composable
+private fun MoreWindow(onSelect: (Int) -> Unit, onSearch: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle("Быстрые действия", "Дополнительные разделы Lunqio")
+        MenuEntry("Поиск", "Найти чаты и пользователей", onSearch)
+        MenuEntry("Новая группа", "Создание группового чата") { onSelect(0) }
+        MenuEntry("Новый канал", "Публикации и подписчики") { onSelect(0) }
+        MenuEntry("Избранное", "Личные заметки и сохранённые сообщения") { onSelect(0) }
+        MenuEntry("Контакты", "Поиск пользователей") { onSelect(1) }
+        MenuEntry("Настройки", "Управление приложением") { onSelect(4) }
+        Text("Создание групп, каналов и синхронизация избранного будут подключены к серверной части отдельно.",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+    }
+}
+
+@Composable
+private fun SearchWindow(onFindByPhone: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var scope by remember { mutableStateOf("Все") }
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Поиск сообщений и людей") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            shape = RoundedCornerShape(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Все", "Чаты", "Люди", "Группы", "Каналы").forEach {
+                FilterChip(selected = scope == it, onClick = { scope = it }, label = { Text(it) })
+            }
+        }
+        if (query.isBlank()) {
+            GlassCard {
+                Text("Глобальный поиск", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Введи имя, @username или текст сообщения. Поиск по серверным чатам станет доступен после подключения аккаунтов.",
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+            }
+            MenuEntry("Найти по номеру телефона", "Открыть поиск контактов", onFindByPhone)
+        } else {
+            GlassCard {
+                Text("По запросу «$query» пока нет результатов", fontWeight = FontWeight.SemiBold)
+                Text("Серверный поиск сообщений появится после подключения базы чатов.",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            }
+            MenuEntry("Искать пользователя по номеру", "Перейти к контактам", onFindByPhone)
+        }
+    }
+}
+
+@Composable
+private fun MenuEntry(title: String, subtitle: String, onClick: () -> Unit) {
+    GlassCard {
+        Row(Modifier.fillMaxWidth().clickable { onClick() }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+            }
+            Text("›", fontSize = 27.sp, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }

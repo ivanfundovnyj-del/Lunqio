@@ -27,6 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonSearch
@@ -38,6 +43,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -55,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -140,34 +147,36 @@ fun LunqioApp() {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().background(
                     Brush.linearGradient(
-                        if (dark) listOf(Color(0xFF101A2B), Color(0xFF090B10), Color(0xFF21121B))
-                        else listOf(Color(0xFFE7EEFF), Color(0xFFF5F6FA), Color(0xFFFFE9EC))
+                        if (dark) listOf(Color(0xFF111827), Color(0xFF090B10), Color(0xFF17111F))
+                        else listOf(Color(0xFFE9EFFB), Color(0xFFF7F8FC), Color(0xFFFFEEF0))
                     )
                 ))
                 Column(
                     modifier = Modifier.fillMaxSize().padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
                 ) {
-                    Spacer(Modifier.height(14.dp))
-                    GlassCard {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier.size(44.dp).clip(CircleShape).background(
-                                    Brush.linearGradient(listOf(accentColor, accentColor.copy(alpha = 0.55f)))
-                                ), contentAlignment = Alignment.Center
-                            ) { Text("🐧", fontSize = 25.sp) }
-                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text("Lunqio", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                                Text("Твой круг общения", fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
-                            }
-                            Text("●", color = Color(0xFF36C98F), fontSize = 12.sp)
-                            Text(" онлайн", fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { selectedTab = 3 }) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Меню",
+                                tint = MaterialTheme.colorScheme.onSurface)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text(if (selectedTab == 0) "Lunqio" else listOf("Lunqio", "Поиск", "Профиль", "Настройки")[selectedTab],
+                                fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(if (selectedTab == 0) "всё важное — рядом" else "Твой мессенджер",
+                                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+                        }
+                        IconButton(onClick = { selectedTab = if (selectedTab == 0) 1 else 0 }) {
+                            Icon(Icons.Rounded.Search, contentDescription = "Поиск",
+                                tint = MaterialTheme.colorScheme.onSurface)
+                        }
+                        IconButton(onClick = { selectedTab = 3 }) {
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "Ещё",
+                                tint = MaterialTheme.colorScheme.onSurface)
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
                     when (selectedTab) {
                         0 -> ChatsScreen(onFindPeople = { selectedTab = 1 })
                         1 -> PhoneSearchScreen(compact = compact)
@@ -188,7 +197,6 @@ fun LunqioApp() {
                             discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
                         )
                     }
-                    Spacer(Modifier.height(22.dp))
                 }
             }
         }
@@ -198,17 +206,18 @@ fun LunqioApp() {
 @Composable
 private fun GlassCard(content: @Composable () -> Unit) {
     val dark = MaterialTheme.colorScheme.background.red < 0.2f
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier.fillMaxWidth()
+            .shadow(12.dp, shape, clip = false)
             .background(
                 Brush.linearGradient(
-                    if (dark) listOf(Color(0xFF283247).copy(alpha = 0.72f), Color(0xFF171C28).copy(alpha = 0.86f))
-                    else listOf(Color.White.copy(alpha = 0.82f), Color(0xFFF8FAFF).copy(alpha = 0.70f))
+                    if (dark) listOf(Color(0xFF303B52).copy(alpha = 0.82f), Color(0xFF171D2A).copy(alpha = 0.96f))
+                    else listOf(Color.White.copy(alpha = 0.96f), Color(0xFFEAF0FC).copy(alpha = 0.88f))
                 ), shape
             )
-            .border(1.dp, Color.White.copy(alpha = if (dark) 0.16f else 0.75f), shape)
-            .padding(17.dp)
+            .border(1.dp, Color.White.copy(alpha = if (dark) 0.20f else 0.92f), shape)
+            .padding(18.dp)
     ) { content() }
 }
 
@@ -223,37 +232,94 @@ private fun SectionTitle(title: String, subtitle: String? = null) {
 
 @Composable
 private fun ChatsScreen(onFindPeople: () -> Unit) {
-    SectionTitle("Сообщения", "Твои разговоры в одном месте")
-    Spacer(Modifier.height(16.dp))
-    GlassCard {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(82.dp).clip(CircleShape).background(
-                    Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)))
-                ), contentAlignment = Alignment.Center
-            ) { Text("🐧", fontSize = 43.sp) }
-            Spacer(Modifier.height(14.dp))
-            Text("Пока нет чатов", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text("Найди друзей — и ваши сообщения появятся здесь.",
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onFindPeople, shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                Icon(Icons.Rounded.PersonSearch, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Найти людей")
+    var query by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("Все") }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Поиск по сообщениям и людям") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            shape = RoundedCornerShape(18.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Все", "Личные", "Группы", "Непрочитанные").forEach { item ->
+                FilterChip(
+                    selected = selectedFilter == item,
+                    onClick = { selectedFilter = item },
+                    label = { Text(item) },
+                    shape = RoundedCornerShape(14.dp)
+                )
             }
         }
-    }
-    Spacer(Modifier.height(14.dp))
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("✨", fontSize = 24.sp)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Lunqio", fontWeight = FontWeight.Bold)
-                Text("Добро пожаловать! Здесь будет твоя переписка.",
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).shadow(8.dp, CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, Color(0xFF8A76E8))),
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) { Text("🐧", fontSize = 27.sp) }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Lunqio", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Твой мессенджер, твои правила", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                }
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(174.dp).background(
+                            Brush.radialGradient(
+                                listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.24f), Color.Transparent)
+                            ), CircleShape
+                        )
+                    )
+                    Box(
+                        Modifier.size(112.dp).shadow(20.dp, CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(MaterialTheme.colorScheme.primary, Color(0xFF8C7BE8), Color(0xFF54C9C0))
+                                ), CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) { Text("🐧", fontSize = 61.sp) }
+                }
+                Spacer(Modifier.height(20.dp))
+                Text("Пока здесь тихо", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Начни разговор — и он появится здесь.\nТвои личные и групповые чаты будут рядом.",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.64f),
+                    fontSize = 13.sp, lineHeight = 19.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = onFindPeople,
+                    shape = RoundedCornerShape(17.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(Icons.Rounded.PersonSearch, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Найти собеседника", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

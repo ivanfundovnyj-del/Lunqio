@@ -177,7 +177,7 @@ fun LunqioApp() {
                             Icon(Icons.Rounded.Search, contentDescription = "Поиск",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }
-                        IconButton(onClick = { selectedTab = 3 }) {
+                        IconButton(onClick = { selectedTab = 4 }) {
                             Icon(Icons.Rounded.MoreVert, contentDescription = "Ещё",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }

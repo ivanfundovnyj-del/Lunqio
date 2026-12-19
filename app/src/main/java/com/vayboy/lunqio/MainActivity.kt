@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
@@ -133,12 +135,15 @@ fun LunqioApp() {
                         icon = { Icon(Icons.Rounded.ChatBubble, contentDescription = "Чаты") },
                         label = { Text("Чаты") })
                     NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Rounded.PersonSearch, contentDescription = "Найти") },
-                        label = { Text("Найти") })
+                        icon = { Icon(Icons.Rounded.Contacts, contentDescription = "Контакты") },
+                        label = { Text("Контакты") })
                     NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Rounded.Call, contentDescription = "Звонки") },
+                        label = { Text("Звонки") })
+                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 },
                         icon = { Icon(Icons.Rounded.Person, contentDescription = "Профиль") },
                         label = { Text("Профиль") })
-                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 },
+                    NavigationBarItem(selected = selectedTab == 4, onClick = { selectedTab = 4 },
                         icon = { Icon(Icons.Rounded.Settings, contentDescription = "Настройки") },
                         label = { Text("Настройки") })
                 }
@@ -158,14 +163,14 @@ fun LunqioApp() {
                         Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { selectedTab = 3 }) {
+                        IconButton(onClick = { selectedTab = 4 }) {
                             Icon(Icons.Rounded.Menu, contentDescription = "Меню",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                            Text(if (selectedTab == 0) "Lunqio" else listOf("Lunqio", "Поиск", "Профиль", "Настройки")[selectedTab],
+                            Text(listOf("Lunqio", "Контакты", "Звонки", "Профиль", "Настройки")[selectedTab],
                                 fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(if (selectedTab == 0) "всё важное — рядом" else "Твой мессенджер",
+                            Text(listOf("всё важное — рядом", "Найди друзей", "История вызовов", "Твой профиль", "Настрой приложение")[selectedTab],
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
                         }
                         IconButton(onClick = { selectedTab = if (selectedTab == 0) 1 else 0 }) {
@@ -182,7 +187,8 @@ fun LunqioApp() {
                         1 -> Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
                         ) { PhoneSearchScreen(compact = compact) }
-                        2 -> Column(
+                        2 -> CallsScreen()
+                        3 -> Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             ProfileScreen(
@@ -194,7 +200,7 @@ fun LunqioApp() {
                                 trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
                             )
                         }
-                        3 -> Column(
+                        4 -> Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             SettingsScreen(

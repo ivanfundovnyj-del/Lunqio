@@ -179,23 +179,33 @@ fun LunqioApp() {
                     }
                     when (selectedTab) {
                         0 -> ChatsScreen(onFindPeople = { selectedTab = 1 })
-                        1 -> PhoneSearchScreen(compact = compact)
-                        2 -> ProfileScreen(
-                            displayName, { displayName = it; prefs.edit().putString("profile_name", it).apply() },
-                            username, { username = it; prefs.edit().putString("profile_username", it).apply() },
-                            about, { about = it; prefs.edit().putString("profile_about", it).apply() },
-                            track, { track = it; prefs.edit().putString("profile_track", it).apply() },
-                            artist, { artist = it; prefs.edit().putString("profile_artist", it).apply() },
-                            trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
-                        )
-                        else -> SettingsScreen(
-                            themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
-                            accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
-                            compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
-                            showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
-                            readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
-                            discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
-                        )
+                        1 -> Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) { PhoneSearchScreen(compact = compact) }
+                        2 -> Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            ProfileScreen(
+                                displayName, { displayName = it; prefs.edit().putString("profile_name", it).apply() },
+                                username, { username = it; prefs.edit().putString("profile_username", it).apply() },
+                                about, { about = it; prefs.edit().putString("profile_about", it).apply() },
+                                track, { track = it; prefs.edit().putString("profile_track", it).apply() },
+                                artist, { artist = it; prefs.edit().putString("profile_artist", it).apply() },
+                                trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
+                            )
+                        }
+                        3 -> Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            SettingsScreen(
+                                themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
+                                accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
+                                compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
+                                showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
+                                readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
+                                discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
+                            )
+                        }
                     }
                 }
             }

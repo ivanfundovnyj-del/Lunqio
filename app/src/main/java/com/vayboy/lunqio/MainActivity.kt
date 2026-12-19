@@ -563,3 +563,37 @@ private fun SettingSwitch(label: String, checked: Boolean, onCheckedChange: (Boo
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
+
+@Composable
+private fun CallsScreen() {
+    var filter by remember { mutableStateOf("Все") }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        OutlinedTextField(
+            value = "", onValueChange = {}, readOnly = true,
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Поиск по звонкам") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            shape = RoundedCornerShape(16.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Все", "Пропущенные").forEach { item ->
+                FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item) })
+            }
+        }
+        GlassCard {
+            Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(76.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Call, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Звонков пока нет", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text("Здесь будет история аудио- и видеозвонков.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        Text("Экран истории вызовов. Реальные аудио- и видеозвонки потребуют подключения отдельного сервиса связи.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+    }
+}

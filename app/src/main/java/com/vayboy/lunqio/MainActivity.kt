@@ -1,10 +1,14 @@
 package com.vayboy.lunqio
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,14 +20,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -35,7 +43,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -47,6 +54,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -54,13 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
 
-private val LunqioRed = Color(0xFFE53945)
 private val AccentChoices = listOf(
-    0xFFE53945.toInt(),
-    0xFF7C4DFF.toInt(),
-    0xFF2196F3.toInt(),
-    0xFF00A884.toInt(),
-    0xFFFF9800.toInt()
+    0xFFE53945.toInt(), 0xFF7C4DFF.toInt(), 0xFF2196F3.toInt(),
+    0xFF00A884.toInt(), 0xFFFF9800.toInt()
 )
 
 class MainActivity : ComponentActivity() {
@@ -81,6 +86,13 @@ fun LunqioApp() {
     var showOnline by remember { mutableStateOf(prefs.getBoolean("show_online", true)) }
     var readReceipts by remember { mutableStateOf(prefs.getBoolean("read_receipts", true)) }
     var discoverable by remember { mutableStateOf(prefs.getBoolean("discoverable_phone", true)) }
+    var displayName by remember { mutableStateOf(prefs.getString("profile_name", "Твой профиль") ?: "Твой профиль") }
+    var username by remember { mutableStateOf(prefs.getString("profile_username", "lunqio_user") ?: "lunqio_user") }
+    var about by remember { mutableStateOf(prefs.getString("profile_about", "Привет! Я в Lunqio 👋") ?: "Привет! Я в Lunqio 👋") }
+    var track by remember { mutableStateOf(prefs.getString("profile_track", "") ?: "") }
+    var artist by remember { mutableStateOf(prefs.getString("profile_artist", "") ?: "") }
+    var trackUrl by remember { mutableStateOf(prefs.getString("profile_track_url", "") ?: "") }
+
     val dark = when (themeMode) {
         "dark" -> true
         "light" -> false
@@ -89,20 +101,15 @@ fun LunqioApp() {
     val accentColor = Color(accent)
     val scheme = if (dark) {
         darkColorScheme(
-            primary = accentColor,
-            secondary = accentColor,
-            background = Color(0xFF101114),
-            surface = Color(0xFF191B20),
-            onPrimary = Color.White,
-            onBackground = Color(0xFFF4F4F6),
-            onSurface = Color(0xFFF4F4F6)
+            primary = accentColor, secondary = accentColor,
+            background = Color(0xFF090B10), surface = Color(0xFF171B24),
+            onPrimary = Color.White, onBackground = Color(0xFFF4F5F8),
+            onSurface = Color(0xFFF4F5F8)
         )
     } else {
         lightColorScheme(
-            primary = accentColor,
-            secondary = accentColor,
-            background = Color(0xFFF7F7F9),
-            surface = Color.White,
+            primary = accentColor, secondary = accentColor,
+            background = Color(0xFFF1F3F8), surface = Color(0xFFFFFFFF),
             onPrimary = Color.White
         )
     }
@@ -111,115 +118,143 @@ fun LunqioApp() {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    tonalElevation = 0.dp
+                ) {
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 },
                         icon = { Icon(Icons.Rounded.ChatBubble, contentDescription = "Чаты") },
-                        label = { Text("Чаты") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Rounded.PersonSearch, contentDescription = "Поиск") },
-                        label = { Text("Найти") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
+                        label = { Text("Чаты") })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Rounded.PersonSearch, contentDescription = "Найти") },
+                        label = { Text("Найти") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Rounded.Person, contentDescription = "Профиль") },
+                        label = { Text("Профиль") })
+                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 },
                         icon = { Icon(Icons.Rounded.Settings, contentDescription = "Настройки") },
-                        label = { Text("Настройки") }
-                    )
+                        label = { Text("Настройки") })
                 }
             }
         ) { padding ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp)
-            ) {
-                Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(46.dp).background(accentColor, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) { Text("🐧", fontSize = 25.sp) }
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text("Lunqio", fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Общайся. Делись. Будь ближе.", fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
-                    }
-                }
-                Spacer(Modifier.height(26.dp))
-                when (selectedTab) {
-                    0 -> ChatsScreen(onFindPeople = { selectedTab = 1 })
-                    1 -> PhoneSearchScreen(compact = compact)
-                    else -> SettingsScreen(
-                        themeMode = themeMode,
-                        onThemeChange = {
-                            themeMode = it
-                            prefs.edit().putString("theme_mode", it).apply()
-                        },
-                        accent = accent,
-                        onAccentChange = {
-                            accent = it
-                            prefs.edit().putInt("accent_color", it).apply()
-                        },
-                        compact = compact,
-                        onCompactChange = {
-                            compact = it
-                            prefs.edit().putBoolean("compact_ui", it).apply()
-                        },
-                        showOnline = showOnline,
-                        onShowOnlineChange = {
-                            showOnline = it
-                            prefs.edit().putBoolean("show_online", it).apply()
-                        },
-                        readReceipts = readReceipts,
-                        onReadReceiptsChange = {
-                            readReceipts = it
-                            prefs.edit().putBoolean("read_receipts", it).apply()
-                        },
-                        discoverable = discoverable,
-                        onDiscoverableChange = {
-                            discoverable = it
-                            prefs.edit().putBoolean("discoverable_phone", it).apply()
-                        }
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        if (dark) listOf(Color(0xFF101A2B), Color(0xFF090B10), Color(0xFF21121B))
+                        else listOf(Color(0xFFE7EEFF), Color(0xFFF5F6FA), Color(0xFFFFE9EC))
                     )
+                ))
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Spacer(Modifier.height(14.dp))
+                    GlassCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(
+                                    Brush.linearGradient(listOf(accentColor, accentColor.copy(alpha = 0.55f)))
+                                ), contentAlignment = Alignment.Center
+                            ) { Text("🐧", fontSize = 25.sp) }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Lunqio", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Твой круг общения", fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                            }
+                            Text("●", color = Color(0xFF36C98F), fontSize = 12.sp)
+                            Text(" онлайн", fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    when (selectedTab) {
+                        0 -> ChatsScreen(onFindPeople = { selectedTab = 1 })
+                        1 -> PhoneSearchScreen(compact = compact)
+                        2 -> ProfileScreen(
+                            displayName, { displayName = it; prefs.edit().putString("profile_name", it).apply() },
+                            username, { username = it; prefs.edit().putString("profile_username", it).apply() },
+                            about, { about = it; prefs.edit().putString("profile_about", it).apply() },
+                            track, { track = it; prefs.edit().putString("profile_track", it).apply() },
+                            artist, { artist = it; prefs.edit().putString("profile_artist", it).apply() },
+                            trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
+                        )
+                        else -> SettingsScreen(
+                            themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
+                            accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
+                            compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
+                            showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
+                            readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
+                            discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
+                        )
+                    }
+                    Spacer(Modifier.height(22.dp))
                 }
-                Spacer(Modifier.height(20.dp))
             }
         }
     }
 }
 
 @Composable
+private fun GlassCard(content: @Composable () -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.red < 0.2f
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(
+                Brush.linearGradient(
+                    if (dark) listOf(Color(0xFF283247).copy(alpha = 0.72f), Color(0xFF171C28).copy(alpha = 0.86f))
+                    else listOf(Color.White.copy(alpha = 0.82f), Color(0xFFF8FAFF).copy(alpha = 0.70f))
+                ), shape
+            )
+            .border(1.dp, Color.White.copy(alpha = if (dark) 0.16f else 0.75f), shape)
+            .padding(17.dp)
+    ) { content() }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String? = null) {
+    Text(title, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+    if (subtitle != null) {
+        Spacer(Modifier.height(5.dp))
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f), fontSize = 13.sp)
+    }
+}
+
+@Composable
 private fun ChatsScreen(onFindPeople: () -> Unit) {
-    Text("Твои чаты", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(7.dp))
-    Text("Все разговоры будут собраны здесь.",
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-    Spacer(Modifier.height(20.dp))
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("🐧", fontSize = 48.sp)
-            Spacer(Modifier.height(10.dp))
-            Text("Пока тихо", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("Найди человека по номеру телефона и начни общаться.",
+    SectionTitle("Сообщения", "Твои разговоры в одном месте")
+    Spacer(Modifier.height(16.dp))
+    GlassCard {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(82.dp).clip(CircleShape).background(
+                    Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)))
+                ), contentAlignment = Alignment.Center
+            ) { Text("🐧", fontSize = 43.sp) }
+            Spacer(Modifier.height(14.dp))
+            Text("Пока нет чатов", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text("Найди друзей — и ваши сообщения появятся здесь.",
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onFindPeople,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("Найти людей") }
+            Button(onClick = onFindPeople, shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                Icon(Icons.Rounded.PersonSearch, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Найти людей")
+            }
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    GlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("✨", fontSize = 24.sp)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Lunqio", fontWeight = FontWeight.Bold)
+                Text("Добро пожаловать! Здесь будет твоя переписка.",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+            }
         }
     }
 }
@@ -232,44 +267,29 @@ private fun PhoneSearchScreen(compact: Boolean) {
     var foundName by remember { mutableStateOf<String?>(null) }
     var foundUsername by remember { mutableStateOf<String?>(null) }
 
-    Text("Найти человека", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(7.dp))
-    Text("Поиск по номеру телефона",
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-    Spacer(Modifier.height(18.dp))
-    OutlinedTextField(
-        value = phone,
-        onValueChange = { phone = it; foundName = null; foundUsername = null },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        label = { Text("Номер телефона") },
-        placeholder = { Text("+421...") }
-    )
-    Spacer(Modifier.height(12.dp))
-    Button(
-        onClick = {
-            val normalized = phone.trim().replace(" ", "").replace("-", "")
-                .replace("(", "").replace(")", "")
+    SectionTitle("Найти людей", "Поиск по номеру телефона")
+    Spacer(Modifier.height(16.dp))
+    GlassCard {
+        OutlinedTextField(value = phone,
+            onValueChange = { phone = it; foundName = null; foundUsername = null },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Номер телефона") }, placeholder = { Text("+421...") })
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = {
+            val normalized = phone.trim().replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
             if (!normalized.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
                 message = "Проверь номер. Нужен формат +код страны и номер."
-                foundName = null
-                foundUsername = null
+                foundName = null; foundUsername = null
             } else {
-                searching = true
-                message = "Ищу пользователя…"
-                foundName = null
-                foundUsername = null
+                searching = true; message = "Ищу пользователя…"; foundName = null; foundUsername = null
                 FirebaseFirestore.getInstance().collection("users")
                     .whereEqualTo("phoneE164", normalized)
-                    .whereEqualTo("discoverableByPhone", true)
-                    .limit(1)
-                    .get()
+                    .whereEqualTo("discoverableByPhone", true).limit(1).get()
                     .addOnSuccessListener { snapshot ->
                         searching = false
                         val user = snapshot.documents.firstOrNull()
-                        if (user == null) {
-                            message = "Пользователь не найден или запретил поиск по номеру."
-                        } else {
+                        if (user == null) message = "Пользователь не найден или запретил поиск по номеру."
+                        else {
                             foundName = user.getString("displayName") ?: "Пользователь Lunqio"
                             foundUsername = user.getString("username")
                             message = "Пользователь найден"
@@ -277,140 +297,186 @@ private fun PhoneSearchScreen(compact: Boolean) {
                     }
                     .addOnFailureListener { error ->
                         searching = false
-                        message = if (error.message?.contains("PERMISSION_DENIED") == true) {
-                            "Поиск пока недоступен: сначала нужно войти в аккаунт и настроить правила доступа Firebase."
-                        } else {
-                            "Не удалось выполнить поиск. Проверь интернет и настройки Firebase."
-                        }
+                        message = if (error.message?.contains("PERMISSION_DENIED") == true)
+                            "Поиск пока недоступен: сначала нужно войти в аккаунт и настроить правила Firebase."
+                        else "Не удалось выполнить поиск. Проверь интернет и настройки Firebase."
                     }
             }
-        },
-        enabled = !searching,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-        shape = RoundedCornerShape(14.dp)
-    ) { Text(if (searching) "Поиск…" else "Найти") }
-    Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(18.dp)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(message, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
-            if (foundName != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(foundName!!, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                foundUsername?.let { Text("@$it", color = MaterialTheme.colorScheme.primary) }
+        }, enabled = !searching, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            shape = RoundedCornerShape(15.dp)) { Text(if (searching) "Поиск…" else "Найти пользователя") }
+        Spacer(Modifier.height(if (compact) 9.dp else 14.dp))
+        Text(message, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
+        if (foundName != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(foundName!!, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            foundUsername?.let { Text("@$it", color = MaterialTheme.colorScheme.primary) }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("Поиск доступен только для пользователей, разрешивших находить себя по номеру.",
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+}
+
+@Composable
+private fun ProfileScreen(
+    name: String, onName: (String) -> Unit,
+    username: String, onUsername: (String) -> Unit,
+    about: String, onAbout: (String) -> Unit,
+    track: String, onTrack: (String) -> Unit,
+    artist: String, onArtist: (String) -> Unit,
+    trackUrl: String, onTrackUrl: (String) -> Unit
+) {
+    val context = LocalContext.current
+    SectionTitle("Мой профиль", "Расскажи о себе и поделись любимой музыкой")
+    Spacer(Modifier.height(16.dp))
+    GlassCard {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.size(104.dp).clip(CircleShape).background(
+                    Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, Color(0xFF9B8CFF), Color(0xFF55C8C0)))
+                ), contentAlignment = Alignment.Center
+            ) { Text("🐧", fontSize = 54.sp) }
+            Spacer(Modifier.height(12.dp))
+            Text(name.ifBlank { "Без имени" }, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("@${username.removePrefix("@")}", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(about.ifBlank { "Здесь пока ничего нет" }, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfilePill("✦  Lunqio")
+                ProfilePill("●  На связи")
+            }
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    GlassCard {
+        Text("Информация", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(value = name, onValueChange = onName, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Имя") })
+        OutlinedTextField(value = username, onValueChange = onUsername, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Имя пользователя") }, placeholder = { Text("username") })
+        OutlinedTextField(value = about, onValueChange = onAbout, modifier = Modifier.fillMaxWidth(),
+            label = { Text("О себе") }, minLines = 2)
+    }
+    Spacer(Modifier.height(14.dp))
+    GlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(
+                Brush.linearGradient(listOf(Color(0xFFE85B73), Color(0xFF9B72D8)))
+            ), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Моя музыка", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Любимый трек в профиле", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(value = track, onValueChange = onTrack, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Название трека") }, placeholder = { Text("Например, ЗВОНИ") })
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = artist, onValueChange = onArtist, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Исполнитель") }, placeholder = { Text("Имя артиста") })
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = trackUrl, onValueChange = onTrackUrl, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Ссылка на музыку") }, placeholder = { Text("https://...") })
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(track.ifBlank { "Трек не выбран" }, fontWeight = FontWeight.SemiBold)
+                Text(artist.ifBlank { "Добавь любимую музыку" }, fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+            }
+            Button(
+                onClick = {
+                    val raw = trackUrl.trim()
+                    if (raw.startsWith("https://") || raw.startsWith("http://")) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw))) }
+                    }
+                },
+                enabled = trackUrl.startsWith("https://") || trackUrl.startsWith("http://"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("Открыть")
             }
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("Номер ищется только у пользователей, которые разрешили находить себя по телефону.",
-        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+    Text("Пока профиль и музыка сохраняются на этом телефоне. Публичный профиль появится после подключения аккаунтов и синхронизации Firebase.",
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
+}
+
+@Composable
+private fun ProfilePill(label: String) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+        .padding(horizontal = 12.dp, vertical = 7.dp)) {
+        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
 private fun SettingsScreen(
-    themeMode: String,
-    onThemeChange: (String) -> Unit,
-    accent: Int,
-    onAccentChange: (Int) -> Unit,
-    compact: Boolean,
-    onCompactChange: (Boolean) -> Unit,
-    showOnline: Boolean,
-    onShowOnlineChange: (Boolean) -> Unit,
-    readReceipts: Boolean,
-    onReadReceiptsChange: (Boolean) -> Unit,
-    discoverable: Boolean,
-    onDiscoverableChange: (Boolean) -> Unit
+    themeMode: String, onThemeChange: (String) -> Unit,
+    accent: Int, onAccentChange: (Int) -> Unit,
+    compact: Boolean, onCompactChange: (Boolean) -> Unit,
+    showOnline: Boolean, onShowOnlineChange: (Boolean) -> Unit,
+    readReceipts: Boolean, onReadReceiptsChange: (Boolean) -> Unit,
+    discoverable: Boolean, onDiscoverableChange: (Boolean) -> Unit
 ) {
-    Text("Настройки", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(6.dp))
-    Text("Настрой Lunqio под себя",
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-    Spacer(Modifier.height(18.dp))
-    SettingsCard(title = "Оформление") {
-        Text("Тема")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    SectionTitle("Настройки", "Сделай Lunqio удобным для себя")
+    Spacer(Modifier.height(16.dp))
+    GlassCard {
+        Text("Оформление", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Тема", fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("system" to "Авто", "light" to "Светлая", "dark" to "Чёрная").forEach { (value, label) ->
-                FilterChip(
-                    selected = themeMode == value,
-                    onClick = { onThemeChange(value) },
-                    label = { Text(label) }
-                )
+                FilterChip(selected = themeMode == value, onClick = { onThemeChange(value) }, label = { Text(label) })
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Цвет акцента")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(8.dp))
+        Text("Цвет акцента", fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccentChoices.forEach { color ->
                 Box(
-                    modifier = Modifier.size(34.dp).background(Color(color), CircleShape)
-                        .padding(3.dp),
+                    Modifier.size(35.dp).clip(CircleShape).background(Color(color))
+                        .border(if (accent == color) 3.dp else 1.dp,
+                            if (accent == color) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.7f),
+                            CircleShape)
+                        .clickable { onAccentChange(color) },
                     contentAlignment = Alignment.Center
-                ) {
-                    if (accent == color) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-                // The colored swatch is made clickable through the chip below.
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            AccentChoices.forEach { color ->
-                FilterChip(
-                    selected = accent == color,
-                    onClick = { onAccentChange(color) },
-                    label = { Text(
-                        when (color) {
-                            AccentChoices[0] -> "Красный"
-                            AccentChoices[1] -> "Фиолетовый"
-                            AccentChoices[2] -> "Синий"
-                            AccentChoices[3] -> "Зелёный"
-                            else -> "Оранжевый"
-                        }
-                    ) }
-                )
+                ) { if (accent == color) Text("✓", color = Color.White, fontWeight = FontWeight.Bold) }
             }
         }
         SettingSwitch("Компактный интерфейс", compact, onCompactChange)
     }
-    Spacer(Modifier.height(12.dp))
-    SettingsCard(title = "Приватность") {
+    Spacer(Modifier.height(14.dp))
+    GlassCard {
+        Text("Приватность", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         SettingSwitch("Показывать статус онлайн", showOnline, onShowOnlineChange)
         SettingSwitch("Отчёты о прочтении", readReceipts, onReadReceiptsChange)
         SettingSwitch("Находить меня по номеру", discoverable, onDiscoverableChange)
-        Text("Эти переключатели сохраняют предпочтения на устройстве. Для применения приватности на сервере потребуются аккаунт и правила Firebase.",
+        Text("Эти настройки пока сохраняются на устройстве. Для применения на сервере нужны аккаунты и правила Firebase.",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
     }
-    Spacer(Modifier.height(12.dp))
-    SettingsCard(title = "О приложении") {
-        Text("Lunqio • ранняя версия")
-        Text("Дальше подключаются аккаунты, реальные чаты, группы, вложения и уведомления.",
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
-    }
-}
-
-@Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            content()
-        }
+    Spacer(Modifier.height(14.dp))
+    GlassCard {
+        Text("О Lunqio", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Мессенджер с твоим стилем общения.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f))
+        Text("Версия 1.1 • Liquid Glass UI", fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 private fun SettingSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

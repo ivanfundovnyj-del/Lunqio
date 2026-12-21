@@ -13,7 +13,9 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if signedIn()
-        && (request.auth.uid == userId || resource.data.discoverableByPhone == true);
+        && (request.auth.uid == userId
+          || resource.data.discoverableByPhone == true
+          || get(/databases/$(database)/documents/usernameDirectory/$(resource.data.username)).data.uid == userId);
       allow list: if false;
       allow create: if signedIn()
         && request.auth.uid == userId

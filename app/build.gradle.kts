@@ -18,8 +18,8 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "1.3.0"
-        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\\"$cloudinaryCloudName\\"")
-        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\\"$cloudinaryUploadPreset\\"")
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"$cloudinaryCloudName\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"$cloudinaryUploadPreset\"")
     }
 
     buildFeatures { compose = true; buildConfig = true }

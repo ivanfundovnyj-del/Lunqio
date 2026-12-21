@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object PushNotifier {
-    fun notifyChat(chatId: String, preview: String) {
+    fun notifyChat(chatId: String, messageId: String) {
         val endpoint = BuildConfig.PUSH_WORKER_URL
         val user = FirebaseAuth.getInstance().currentUser
         if (endpoint.isBlank() || user == null) return
@@ -26,7 +26,7 @@ object PushNotifier {
                     connection.outputStream.use { output ->
                         output.write(JSONObject()
                             .put("chatId", chatId)
-                            .put("text", preview.take(240))
+                            .put("messageId", messageId)
                             .toString().toByteArray(Charsets.UTF_8))
                     }
                     connection.inputStream?.close()

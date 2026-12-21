@@ -1,5 +1,9 @@
 name: Build Lunqio APK
 
+concurrency:
+  group: lunqio-android-build
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ "main" ]

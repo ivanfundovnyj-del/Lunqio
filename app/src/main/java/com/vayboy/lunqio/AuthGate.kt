@@ -107,48 +107,46 @@ private fun AuthScreen() {
                         }
                     }
                     if (isRegister) {
-                        val createAccount = {
-                            auth.createUserWithEmailAndPassword(cleanEmail, password)
-                                .addOnSuccessListener { result ->
-                                    val uid = result.user?.uid
-                                    if (uid == null) {
-                                        busy = false
-                                        message = "Аккаунт создан, но не удалось получить его ID."
-                                    } else {
+                        auth.createUserWithEmailAndPassword(cleanEmail, password)
+                            .addOnSuccessListener { result ->
+                                val uid = result.user?.uid
+                                if (uid == null) {
+                                    busy = false
+                                    message = "Аккаунт создан, но не удалось получить его ID."
+                                } else {
+                                    val saveProfile: (Boolean) -> Unit = { includePhone ->
                                         val profile = hashMapOf<String, Any>(
                                             "uid" to uid,
                                             "displayName" to name.trim(),
                                             "username" to username.trim().removePrefix("@").lowercase(),
                                             "about" to "",
-                                            "discoverableByPhone" to cleanPhone.isNotBlank(),
+                                            "discoverableByPhone" to includePhone,
                                             "createdAt" to FieldValue.serverTimestamp(),
                                             "updatedAt" to FieldValue.serverTimestamp()
                                         )
                                         val batch = db.batch()
                                         batch.set(db.collection("users").document(uid), profile)
-                                        if (cleanPhone.isNotBlank()) {
+                                        if (includePhone) {
                                             batch.set(db.collection("phoneDirectory").document(cleanPhone),
                                                 mapOf("uid" to uid, "phoneE164" to cleanPhone))
                                         }
                                         batch.commit().addOnSuccessListener {
                                             busy = false
-                                            message = "Аккаунт готов!"
+                                            message = if (cleanPhone.isNotBlank() && !includePhone)
+                                                "Аккаунт создан. Этот номер уже используется, поэтому его не привязали."
+                                            else "Аккаунт готов!"
                                         }.addOnFailureListener { error ->
                                             busy = false
                                             message = "Аккаунт создан, но профиль не сохранился: ${error.localizedMessage}"
                                         }
                                     }
-                                }.addOnFailureListener(finishError)
-                        }
-                        if (cleanPhone.isNotBlank()) {
-                            db.collection("phoneDirectory").document(cleanPhone).get()
-                                .addOnSuccessListener { doc ->
-                                    if (doc.exists()) {
-                                        busy = false
-                                        message = "Этот номер уже привязан к аккаунту."
-                                    } else createAccount()
-                                }.addOnFailureListener(finishError)
-                        } else createAccount()
+                                    if (cleanPhone.isNotBlank()) {
+                                        db.collection("phoneDirectory").document(cleanPhone).get()
+                                            .addOnSuccessListener { doc -> saveProfile(!doc.exists()) }
+                                            .addOnFailureListener { saveProfile(false) }
+                                    } else saveProfile(false)
+                                }
+                            }.addOnFailureListener(finishError)
                     } else {
                         auth.signInWithEmailAndPassword(cleanEmail, password)
                             .addOnSuccessListener { busy = false }

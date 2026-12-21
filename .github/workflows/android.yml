@@ -42,6 +42,7 @@ jobs:
         env:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+          PUSH_WORKER_URL: ${{ secrets.PUSH_WORKER_URL }}
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK

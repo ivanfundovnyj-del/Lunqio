@@ -202,11 +202,17 @@ fun LunqioApp() {
                         )
                         "more" -> MoreWindow(
                             onSelect = { tab -> selectedTab = tab; activeWindow = "main" },
-                            onSearch = { activeWindow = "search" }
+                            onSearch = { activeWindow = "search" },
+                            onNewGroup = { activeWindow = "new_group" }
                         )
                         "search" -> SearchWindow(
                             onFindByPhone = { selectedTab = 1; activeWindow = "main" }
                         )
+                        "new_group" -> GroupCreateScreen(onCreated = { id, title ->
+                            activeChatId = id
+                            activeChatTitle = title
+                            activeWindow = "main"
+                        })
                         else -> when {
                             activeChatId != null -> ConversationScreen(activeChatId!!, activeChatTitle)
                             selectedTab == 0 -> RealChatsScreen(onOpenChat = { id, title ->
@@ -649,17 +655,17 @@ private fun MenuWindow(onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun MoreWindow(onSelect: (Int) -> Unit, onSearch: () -> Unit) {
+private fun MoreWindow(onSelect: (Int) -> Unit, onSearch: () -> Unit, onNewGroup: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Быстрые действия", "Дополнительные разделы Lunqio")
         MenuEntry("Поиск", "Найти чаты и пользователей", onSearch)
-        MenuEntry("Новая группа", "Создание группового чата") { onSelect(0) }
+        MenuEntry("Новая группа", "Создание группового чата", onNewGroup)
         MenuEntry("Новый канал", "Публикации и подписчики") { onSelect(0) }
         MenuEntry("Избранное", "Личные заметки и сохранённые сообщения") { onSelect(0) }
         MenuEntry("Контакты", "Поиск пользователей") { onSelect(1) }
         MenuEntry("Настройки", "Управление приложением") { onSelect(4) }
-        Text("Создание групп, каналов и синхронизация избранного будут подключены к серверной части отдельно.",
+        Text("Группы работают через общую базу сообщений. Каналы и избранное добавляются следующим серверным модулем.",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
     }
 }

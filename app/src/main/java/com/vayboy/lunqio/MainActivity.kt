@@ -258,8 +258,18 @@ fun LunqioApp() {
                                     themeMode, { themeMode = it; prefs.edit().putString("theme_mode", it).apply() },
                                     accent, { accent = it; prefs.edit().putInt("accent_color", it).apply() },
                                     compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
-                                    showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
-                                    readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
+                                    showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply()
+                                        FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+                                            FirebaseFirestore.getInstance().collection("users").document(uid)
+                                                .update("showOnline", it)
+                                        }
+                                    },
+                                    readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply()
+                                        FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+                                            FirebaseFirestore.getInstance().collection("users").document(uid)
+                                                .update("readReceipts", it)
+                                        }
+                                    },
                                     discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply()
                                         FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
                                             FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -635,14 +645,14 @@ private fun SettingsScreen(
         SettingSwitch("Показывать статус онлайн", showOnline, onShowOnlineChange)
         SettingSwitch("Отчёты о прочтении", readReceipts, onReadReceiptsChange)
         SettingSwitch("Находить меня по номеру", discoverable, onDiscoverableChange)
-        Text("Эти настройки пока сохраняются на устройстве. Для применения на сервере нужны аккаунты и правила Firebase.",
+        Text("Настройки приватности синхронизируются с твоим аккаунтом.",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
     }
     Spacer(Modifier.height(14.dp))
     GlassCard {
         Text("О Lunqio", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text("Мессенджер с твоим стилем общения.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f))
-        Text("Версия 1.2 • Liquid Glass UI", fontSize = 12.sp,
+        Text("Версия 1.3 • Liquid Glass UI", fontSize = 12.sp,
             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
     Spacer(Modifier.height(14.dp))

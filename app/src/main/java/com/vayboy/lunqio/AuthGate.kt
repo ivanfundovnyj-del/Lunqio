@@ -126,6 +126,9 @@ private fun AuthScreen() {
                                         )
                                         val batch = db.batch()
                                         batch.set(db.collection("users").document(uid), profile)
+                                        batch.set(db.collection("usernameDirectory").document(
+                                            username.trim().removePrefix("@").lowercase()
+                                        ), mapOf("uid" to uid, "username" to username.trim().removePrefix("@").lowercase()))
                                         if (includePhone) {
                                             batch.set(db.collection("phoneDirectory").document(cleanPhone),
                                                 mapOf("uid" to uid, "phoneE164" to cleanPhone))

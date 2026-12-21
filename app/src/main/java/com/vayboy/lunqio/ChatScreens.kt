@@ -40,6 +40,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 
 private data class LunqioChatRow(
     val id: String,
@@ -163,23 +164,18 @@ fun openOrCreateDirectChat(
     val members = listOf(currentUid, targetUid).sorted()
     val chatId = members.joinToString("_")
     val ref = db.collection("chats").document(chatId)
-    ref.get().addOnSuccessListener { existing ->
-        if (existing.exists()) {
-            onReady(chatId)
-        } else {
-            val currentName = FirebaseAuth.getInstance().currentUser?.displayName ?: "Пользователь"
-            val data = hashMapOf<String, Any>(
-                "memberIds" to members,
-                "memberNames" to mapOf(currentUid to currentName, targetUid to targetName),
-                "type" to "direct",
-                "lastMessage" to "",
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            ref.set(data).addOnSuccessListener { onReady(chatId) }
-                .addOnFailureListener { onError("Не удалось создать чат. Проверь правила Firestore.") }
-        }
-    }.addOnFailureListener { onError("Не удалось открыть чат. Проверь интернет и правила Firestore.") }
+    val currentProfileRef = db.collection("users").document(currentUid)
+    currentProfileRef.get().addOnSuccessListener { currentProfile ->
+        val currentName = currentProfile.getString("displayName") ?: "Пользователь"
+        val data = hashMapOf<String, Any>(
+            "memberIds" to members,
+            "memberNames" to mapOf(currentUid to currentName, targetUid to targetName),
+            "type" to "direct",
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        ref.set(data, SetOptions.merge()).addOnSuccessListener { onReady(chatId) }
+            .addOnFailureListener { onError("Не удалось создать чат. Проверь правила Firestore.") }
+    }.addOnFailureListener { onError("Не удалось загрузить твой профиль. Попробуй войти снова.") }
 }
 
 @Composable

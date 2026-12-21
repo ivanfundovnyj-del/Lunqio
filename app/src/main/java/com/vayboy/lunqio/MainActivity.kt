@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -91,6 +92,8 @@ fun LunqioApp() {
     val prefs = remember { context.getSharedPreferences("lunqio_settings", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf(0) }
     var activeWindow by remember { mutableStateOf("main") }
+    var activeChatId by remember { mutableStateOf<String?>(null) }
+    var activeChatTitle by remember { mutableStateOf("Чат") }
     var themeMode by remember { mutableStateOf(prefs.getString("theme_mode", "system") ?: "system") }
     var accent by remember { mutableStateOf(prefs.getInt("accent_color", AccentChoices.first())) }
     var compact by remember { mutableStateOf(prefs.getBoolean("compact_ui", false)) }
@@ -166,13 +169,14 @@ fun LunqioApp() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = {
-                            if (activeWindow == "main") activeWindow = "menu" else activeWindow = "main"
+                            if (activeChatId != null) activeChatId = null
+                            else if (activeWindow == "main") activeWindow = "menu" else activeWindow = "main"
                         }) {
                             Icon(if (activeWindow == "main") Icons.Rounded.Menu else Icons.Rounded.ArrowBack,
                                 contentDescription = if (activeWindow == "main") "Меню" else "Назад",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }
-                        val headerTitle = when (activeWindow) {
+                        val headerTitle = if (activeChatId != null) activeChatTitle else when (activeWindow) {
                             "menu" -> "Меню Lunqio"
                             "more" -> "Дополнительно"
                             "search" -> "Поиск"
@@ -180,7 +184,7 @@ fun LunqioApp() {
                         }
                         Text(headerTitle, modifier = Modifier.weight(1f).padding(start = 4.dp),
                             fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        if (activeWindow == "main") {
+                        if (activeWindow == "main" && activeChatId == null) {
                             IconButton(onClick = { activeWindow = "search" }) {
                                 Icon(Icons.Rounded.Search, contentDescription = "Поиск",
                                     tint = MaterialTheme.colorScheme.onSurface)
@@ -202,13 +206,21 @@ fun LunqioApp() {
                         "search" -> SearchWindow(
                             onFindByPhone = { selectedTab = 1; activeWindow = "main" }
                         )
-                        else -> when (selectedTab) {
-                            0 -> ChatsScreen(onFindPeople = { selectedTab = 1; activeWindow = "main" })
-                            1 -> Column(
+                        else -> when {
+                            activeChatId != null -> ConversationScreen(activeChatId!!, activeChatTitle)
+                            selectedTab == 0 -> RealChatsScreen(onOpenChat = { id, title ->
+                                activeChatId = id
+                                activeChatTitle = title
+                            })
+                            selectedTab == 1 -> Column(
                                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) { PhoneSearchScreen(compact = compact) }
-                            2 -> CallsScreen()
-                            3 -> Column(
+                            ) { PhoneSearchScreen(compact = compact, onOpenChat = { uid, name ->
+                                    openOrCreateDirectChat(uid, name,
+                                        onReady = { id -> activeChatId = id; activeChatTitle = name },
+                                        onError = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() })
+                                }) }
+                            selectedTab == 2 -> CallsScreen()
+                            selectedTab == 3 -> Column(
                                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 ProfileScreen(
@@ -220,7 +232,7 @@ fun LunqioApp() {
                                     trackUrl, { trackUrl = it; prefs.edit().putString("profile_track_url", it).apply() }
                                 )
                             }
-                            4 -> Column(
+                            else -> Column(
                                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 SettingsScreen(
@@ -329,18 +341,19 @@ private fun ChatsScreen(onFindPeople: () -> Unit) {
 }
 
 @Composable
-private fun PhoneSearchScreen(compact: Boolean) {
+private fun PhoneSearchScreen(compact: Boolean, onOpenChat: (String, String) -> Unit) {
     var phone by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Введи номер в международном формате, например +421900123456.") }
     var foundName by remember { mutableStateOf<String?>(null) }
     var foundUsername by remember { mutableStateOf<String?>(null) }
+    var foundUid by remember { mutableStateOf<String?>(null) }
 
     SectionTitle("Найти людей", "Поиск по номеру телефона")
     Spacer(Modifier.height(16.dp))
     GlassCard {
         OutlinedTextField(value = phone,
-            onValueChange = { phone = it; foundName = null; foundUsername = null },
+            onValueChange = { phone = it; foundName = null; foundUsername = null; foundUid = null },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Номер телефона") }, placeholder = { Text("+421...") })
         Spacer(Modifier.height(12.dp))
@@ -348,9 +361,9 @@ private fun PhoneSearchScreen(compact: Boolean) {
             val normalized = phone.trim().replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
             if (!normalized.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
                 message = "Проверь номер. Нужен формат +код страны и номер."
-                foundName = null; foundUsername = null
+                foundName = null; foundUsername = null; foundUid = null
             } else {
-                searching = true; message = "Ищу пользователя…"; foundName = null; foundUsername = null
+                searching = true; message = "Ищу пользователя…"; foundName = null; foundUsername = null; foundUid = null
                 FirebaseFirestore.getInstance().collection("phoneDirectory").document(normalized).get()
                     .addOnSuccessListener { directory ->
                         val uid = directory.getString("uid")
@@ -366,6 +379,7 @@ private fun PhoneSearchScreen(compact: Boolean) {
                                     } else {
                                         foundName = user.getString("displayName") ?: "Пользователь Lunqio"
                                         foundUsername = user.getString("username")
+                                        foundUid = uid
                                         message = "Пользователь найден"
                                     }
                                 }
@@ -391,6 +405,11 @@ private fun PhoneSearchScreen(compact: Boolean) {
             Spacer(Modifier.height(10.dp))
             Text(foundName!!, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             foundUsername?.let { Text("@$it", color = MaterialTheme.colorScheme.primary) }
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = { foundUid?.let { onOpenChat(it, foundName ?: "Чат") } },
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                Text("Написать")
+            }
         }
     }
     Spacer(Modifier.height(12.dp))

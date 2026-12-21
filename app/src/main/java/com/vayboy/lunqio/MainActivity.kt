@@ -81,7 +81,7 @@ private val AccentChoices = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LunqioApp() }
+        setContent { AuthGate { LunqioApp() } }
     }
 }
 
@@ -351,23 +351,34 @@ private fun PhoneSearchScreen(compact: Boolean) {
                 foundName = null; foundUsername = null
             } else {
                 searching = true; message = "Ищу пользователя…"; foundName = null; foundUsername = null
-                FirebaseFirestore.getInstance().collection("users")
-                    .whereEqualTo("phoneE164", normalized)
-                    .whereEqualTo("discoverableByPhone", true).limit(1).get()
-                    .addOnSuccessListener { snapshot ->
-                        searching = false
-                        val user = snapshot.documents.firstOrNull()
-                        if (user == null) message = "Пользователь не найден или запретил поиск по номеру."
-                        else {
-                            foundName = user.getString("displayName") ?: "Пользователь Lunqio"
-                            foundUsername = user.getString("username")
-                            message = "Пользователь найден"
+                FirebaseFirestore.getInstance().collection("phoneDirectory").document(normalized).get()
+                    .addOnSuccessListener { directory ->
+                        val uid = directory.getString("uid")
+                        if (uid.isNullOrBlank()) {
+                            searching = false
+                            message = "Пользователь не найден или запретил поиск по номеру."
+                        } else {
+                            FirebaseFirestore.getInstance().collection("users").document(uid).get()
+                                .addOnSuccessListener { user ->
+                                    searching = false
+                                    if (!user.exists() || user.getBoolean("discoverableByPhone") != true) {
+                                        message = "Пользователь не найден или запретил поиск по номеру."
+                                    } else {
+                                        foundName = user.getString("displayName") ?: "Пользователь Lunqio"
+                                        foundUsername = user.getString("username")
+                                        message = "Пользователь найден"
+                                    }
+                                }
+                                .addOnFailureListener {
+                                    searching = false
+                                    message = "Не удалось загрузить профиль. Попробуй ещё раз."
+                                }
                         }
                     }
                     .addOnFailureListener { error ->
                         searching = false
                         message = if (error.message?.contains("PERMISSION_DENIED") == true)
-                            "Поиск пока недоступен: сначала нужно войти в аккаунт и настроить правила Firebase."
+                            "Поиск недоступен. Проверь правила Firestore в Firebase."
                         else "Не удалось выполнить поиск. Проверь интернет и настройки Firebase."
                     }
             }

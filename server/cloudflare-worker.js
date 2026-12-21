@@ -24,9 +24,9 @@ export default {
 
       const body = await request.json();
       const chatId = String(body.chatId || "");
-      const text = String(body.text || "").slice(0, 240);
-      if (!/^[A-Za-z0-9_-]{1,180}$/.test(chatId) || !text) {
-        return json({ error: "Invalid chatId or message" }, 400);
+      const messageId = String(body.messageId || "");
+      if (!/^[A-Za-z0-9_-]{1,180}$/.test(chatId) || !/^[A-Za-z0-9_-]{1,180}$/.test(messageId)) {
+        return json({ error: "Invalid chatId or messageId" }, 400);
       }
 
       const accessToken = await getGoogleAccessToken(env);
@@ -38,6 +38,16 @@ export default {
       const chat = await chatResponse.json();
       const members = chat.fields?.memberIds?.arrayValue?.values?.map(v => v.stringValue).filter(Boolean) || [];
       if (!members.includes(callerUid)) return json({ error: "Not a chat member" }, 403);
+
+      const messageResponse = await fetch(`${base}/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!messageResponse.ok) return json({ error: "Message not found" }, 404);
+      const storedMessage = await messageResponse.json();
+      if (storedMessage.fields?.senderId?.stringValue !== callerUid) {
+        return json({ error: "Message sender mismatch" }, 403);
+      }
+      const text = String(storedMessage.fields?.text?.stringValue || "Новое сообщение").slice(0, 240);
 
       const recipients = members.filter(uid => uid !== callerUid);
       let sent = 0;

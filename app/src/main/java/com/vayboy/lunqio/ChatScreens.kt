@@ -230,7 +230,9 @@ fun ConversationScreen(chatId: String, title: String) {
                                 "lastMessage" to label,
                                 "lastSenderId" to uid,
                                 "updatedAt" to FieldValue.serverTimestamp()
-                            ))
+                            )).addOnSuccessListener {
+                                PushNotifier.notifyChat(chatId, label)
+                            }
                         }.addOnFailureListener {
                             error = "Файл загружен, но сообщение не отправилось."
                         }
@@ -356,8 +358,10 @@ fun ConversationScreen(chatId: String, title: String) {
                                     "lastSenderId" to uid,
                                     "updatedAt" to FieldValue.serverTimestamp()
                                 )
-                            ).addOnSuccessListener { sending = false }
-                                .addOnFailureListener { sending = false; error = "Сообщение отправлено, но чат не обновился." }
+                            ).addOnSuccessListener {
+                                sending = false
+                                PushNotifier.notifyChat(chatId, text)
+                            }.addOnFailureListener { sending = false; error = "Сообщение отправлено, но чат не обновился." }
                             draft = ""
                         }.addOnFailureListener {
                             sending = false

@@ -225,13 +225,13 @@ fun ConversationScreen(chatId: String, title: String) {
                             "attachmentType" to media.resourceType,
                             "fileName" to media.fileName,
                             "createdAt" to FieldValue.serverTimestamp()
-                        )).addOnSuccessListener {
+                        )).addOnSuccessListener { messageDoc ->
                             chatRef.update(mapOf(
                                 "lastMessage" to label,
                                 "lastSenderId" to uid,
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )).addOnSuccessListener {
-                                PushNotifier.notifyChat(chatId, label)
+                                PushNotifier.notifyChat(chatId, messageDoc.id)
                             }
                         }.addOnFailureListener {
                             error = "Файл загружен, но сообщение не отправилось."
@@ -351,7 +351,7 @@ fun ConversationScreen(chatId: String, title: String) {
                             "senderId" to uid,
                             "text" to text,
                             "createdAt" to FieldValue.serverTimestamp()
-                        )).addOnSuccessListener {
+                        )).addOnSuccessListener { messageDoc ->
                             chatRef.update(
                                 mapOf(
                                     "lastMessage" to text,
@@ -360,7 +360,7 @@ fun ConversationScreen(chatId: String, title: String) {
                                 )
                             ).addOnSuccessListener {
                                 sending = false
-                                PushNotifier.notifyChat(chatId, text)
+                                PushNotifier.notifyChat(chatId, messageDoc.id)
                             }.addOnFailureListener { sending = false; error = "Сообщение отправлено, но чат не обновился." }
                             draft = ""
                         }.addOnFailureListener {

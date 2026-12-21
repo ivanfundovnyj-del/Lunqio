@@ -7,6 +7,7 @@ plugins {
 
 val cloudinaryCloudName = System.getenv("CLOUDINARY_CLOUD_NAME") ?: ""
 val cloudinaryUploadPreset = System.getenv("CLOUDINARY_UPLOAD_PRESET") ?: ""
+val pushWorkerUrl = System.getenv("PUSH_WORKER_URL") ?: ""
 
 android {
     namespace = "com.vayboy.lunqio"
@@ -20,6 +21,7 @@ android {
         versionName = "1.3.0"
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"$cloudinaryCloudName\"")
         buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"$cloudinaryUploadPreset\"")
+        buildConfigField("String", "PUSH_WORKER_URL", "\"$pushWorkerUrl\"")
     }
 
     buildFeatures { compose = true; buildConfig = true }

@@ -63,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.auth.FirebaseAuth
 
 private val AccentChoices = listOf(
@@ -257,7 +260,12 @@ fun LunqioApp() {
                                     compact, { compact = it; prefs.edit().putBoolean("compact_ui", it).apply() },
                                     showOnline, { showOnline = it; prefs.edit().putBoolean("show_online", it).apply() },
                                     readReceipts, { readReceipts = it; prefs.edit().putBoolean("read_receipts", it).apply() },
-                                    discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply() }
+                                    discoverable, { discoverable = it; prefs.edit().putBoolean("discoverable_phone", it).apply()
+                                        FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+                                            FirebaseFirestore.getInstance().collection("users").document(uid)
+                                                .update("discoverableByPhone", it)
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -443,6 +451,23 @@ private fun ProfileScreen(
     trackUrl: String, onTrackUrl: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+    DisposableEffect(currentUid) {
+        if (!currentUid.isNullOrBlank()) {
+            FirebaseFirestore.getInstance().collection("users").document(currentUid).get()
+                .addOnSuccessListener { profile ->
+                    if (profile.exists()) {
+                        profile.getString("displayName")?.let(onName)
+                        profile.getString("username")?.let(onUsername)
+                        profile.getString("about")?.let(onAbout)
+                        profile.getString("musicTitle")?.let(onTrack)
+                        profile.getString("musicArtist")?.let(onArtist)
+                        profile.getString("musicUrl")?.let(onTrackUrl)
+                    }
+                }
+        }
+        onDispose { }
+    }
     SectionTitle("Мой профиль", "Расскажи о себе и поделись любимой музыкой")
     Spacer(Modifier.height(16.dp))
     GlassCard {
@@ -523,7 +548,41 @@ private fun ProfileScreen(
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("Пока профиль и музыка сохраняются на этом телефоне. Публичный профиль появится после подключения аккаунтов и синхронизации Firebase.",
+    Button(
+        onClick = {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            val cleanUsername = username.trim().removePrefix("@").lowercase()
+            if (uid.isNullOrBlank()) {
+                Toast.makeText(context, "Сначала войди в аккаунт.", Toast.LENGTH_LONG).show()
+            } else if (!cleanUsername.matches(Regex("^[a-z0-9_]{3,32}$"))) {
+                Toast.makeText(context, "Username: 3–32 символа, латиница, цифры и _.", Toast.LENGTH_LONG).show()
+            } else {
+                val db = FirebaseFirestore.getInstance()
+                val batch = db.batch()
+                batch.set(db.collection("users").document(uid), mapOf(
+                    "uid" to uid,
+                    "displayName" to name.trim(),
+                    "username" to cleanUsername,
+                    "about" to about.trim(),
+                    "musicTitle" to track.trim(),
+                    "musicArtist" to artist.trim(),
+                    "musicUrl" to trackUrl.trim(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ), SetOptions.merge())
+                batch.set(db.collection("usernameDirectory").document(cleanUsername),
+                    mapOf("uid" to uid, "username" to cleanUsername), SetOptions.merge())
+                batch.commit().addOnSuccessListener {
+                    onUsername(cleanUsername)
+                    Toast.makeText(context, "Профиль синхронизирован.", Toast.LENGTH_SHORT).show()
+                }.addOnFailureListener {
+                    Toast.makeText(context, "Не удалось сохранить. Возможно, username уже занят.", Toast.LENGTH_LONG).show()
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(15.dp)
+    ) { Text("Сохранить профиль в облаке") }
+    Text("Профиль синхронизируется между устройствами через Firestore.",
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f))
 }
 

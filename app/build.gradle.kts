@@ -5,6 +5,9 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val cloudinaryCloudName = System.getenv("CLOUDINARY_CLOUD_NAME") ?: ""
+val cloudinaryUploadPreset = System.getenv("CLOUDINARY_UPLOAD_PRESET") ?: ""
+
 android {
     namespace = "com.vayboy.lunqio"
     compileSdk = 35
@@ -15,9 +18,11 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "1.3.0"
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\\"$cloudinaryCloudName\\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\\"$cloudinaryUploadPreset\\"")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -40,6 +45,7 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

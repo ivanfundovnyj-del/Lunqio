@@ -76,8 +76,11 @@ fun RealChatsScreen(onOpenChat: (String, String) -> Unit) {
                             val members = doc.get("memberIds") as? List<*> ?: return@mapNotNull null
                             val peer = members.filterIsInstance<String>().firstOrNull { it != uid }
                             val names = doc.get("memberNames") as? Map<*, *>
-                            val title = (peer?.let { names?.get(it) as? String })
-                                ?: doc.getString("title") ?: "Чат Lunqio"
+                            val title = if (doc.getString("type") == "group") {
+                                doc.getString("title") ?: "Группа Lunqio"
+                            } else {
+                                (peer?.let { names?.get(it) as? String }) ?: "Чат Lunqio"
+                            }
                             LunqioChatRow(
                                 doc.id, title,
                                 doc.getString("lastMessage") ?: "Начни общение",

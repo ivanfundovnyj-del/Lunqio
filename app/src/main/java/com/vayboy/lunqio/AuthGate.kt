@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.messaging.FirebaseMessaging
 
 @Composable
 fun AuthGate(content: @Composable () -> Unit) {
@@ -36,6 +37,16 @@ fun AuthGate(content: @Composable () -> Unit) {
         val listener = FirebaseAuth.AuthStateListener { currentUser = it.currentUser }
         auth.addAuthStateListener(listener)
         onDispose { auth.removeAuthStateListener(listener) }
+    }
+    DisposableEffect(currentUser?.uid) {
+        val uid = currentUser?.uid
+        if (!uid.isNullOrBlank()) {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                FirebaseFirestore.getInstance().collection("users").document(uid)
+                    .update("fcmTokens", FieldValue.arrayUnion(token))
+            }
+        }
+        onDispose { }
     }
     if (currentUser == null) AuthScreen() else content()
 }

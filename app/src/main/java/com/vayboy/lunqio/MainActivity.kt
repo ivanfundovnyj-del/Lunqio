@@ -73,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.FirebaseAuth
 
 private val AccentChoices = listOf(
     0xFFE53945.toInt(), 0xFF7C4DFF.toInt(), 0xFF2196F3.toInt(),
@@ -172,8 +173,8 @@ fun LunqioApp() {
                             if (activeChatId != null) activeChatId = null
                             else if (activeWindow == "main") activeWindow = "menu" else activeWindow = "main"
                         }) {
-                            Icon(if (activeWindow == "main") Icons.Rounded.Menu else Icons.Rounded.ArrowBack,
-                                contentDescription = if (activeWindow == "main") "Меню" else "Назад",
+                            Icon(if (activeWindow == "main" && activeChatId == null) Icons.Rounded.Menu else Icons.Rounded.ArrowBack,
+                                contentDescription = if (activeWindow == "main" && activeChatId == null) "Меню" else "Назад",
                                 tint = MaterialTheme.colorScheme.onSurface)
                         }
                         val headerTitle = if (activeChatId != null) activeChatTitle else when (activeWindow) {
@@ -567,8 +568,14 @@ private fun SettingsScreen(
     GlassCard {
         Text("О Lunqio", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text("Мессенджер с твоим стилем общения.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f))
-        Text("Версия 1.1 • Liquid Glass UI", fontSize = 12.sp,
+        Text("Версия 1.2 • Liquid Glass UI", fontSize = 12.sp,
             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+    }
+    Spacer(Modifier.height(14.dp))
+    Button(onClick = { FirebaseAuth.getInstance().signOut() },
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+        Text("Выйти из аккаунта")
     }
 }
 

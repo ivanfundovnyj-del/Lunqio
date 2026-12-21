@@ -92,7 +92,8 @@ fun GroupCreateScreen(onCreated: (String, String) -> Unit) {
                                     }
                                 }
                                 if (requested.isEmpty()) {
-                                    createGroup()
+                                    busy = false
+                                    status = "Добавь хотя бы одного участника по @username."
                                 } else {
                                     var remaining = requested.size
                                     requested.forEach { username ->

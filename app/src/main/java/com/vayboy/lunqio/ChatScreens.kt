@@ -1,5 +1,13 @@
 package com.vayboy.lunqio
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import coil.compose.AsyncImage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +64,10 @@ private data class LunqioChatRow(
 private data class LunqioMessage(
     val id: String,
     val senderId: String,
-    val text: String
+    val text: String,
+    val attachmentUrl: String? = null,
+    val attachmentType: String? = null,
+    val fileName: String? = null
 )
 
 @Composable
@@ -184,11 +199,48 @@ fun openOrCreateDirectChat(
 @Composable
 fun ConversationScreen(chatId: String, title: String) {
     val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val db = remember { FirebaseFirestore.getInstance() }
+    var uploading by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf<List<LunqioMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            uploading = true
+            error = null
+            Thread {
+                val result = runCatching { CloudinaryUploader.upload(context, uri) }
+                Handler(Looper.getMainLooper()).post {
+                    uploading = false
+                    result.onSuccess { media ->
+                        val label = if (media.resourceType == "image") "Фото" else "Файл: ${media.fileName}"
+                        val chatRef = db.collection("chats").document(chatId)
+                        chatRef.collection("messages").add(mapOf(
+                            "senderId" to uid,
+                            "text" to label,
+                            "attachmentUrl" to media.secureUrl,
+                            "attachmentType" to media.resourceType,
+                            "fileName" to media.fileName,
+                            "createdAt" to FieldValue.serverTimestamp()
+                        )).addOnSuccessListener {
+                            chatRef.update(mapOf(
+                                "lastMessage" to label,
+                                "lastSenderId" to uid,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            ))
+                        }.addOnFailureListener {
+                            error = "Файл загружен, но сообщение не отправилось."
+                        }
+                    }.onFailure {
+                        error = it.message ?: "Не удалось загрузить файл."
+                    }
+                }
+            }.start()
+        }
+    }
 
     DisposableEffect(chatId) {
         val registration = db.collection("chats").document(chatId)
@@ -198,7 +250,14 @@ fun ConversationScreen(chatId: String, title: String) {
                     error = "Не удалось загрузить сообщения. Проверь правила Firestore."
                 } else {
                     messages = snapshot?.documents.orEmpty().map { doc ->
-                        LunqioMessage(doc.id, doc.getString("senderId") ?: "", doc.getString("text") ?: "")
+                        LunqioMessage(
+                            doc.id,
+                            doc.getString("senderId") ?: "",
+                            doc.getString("text") ?: "",
+                            doc.getString("attachmentUrl"),
+                            doc.getString("attachmentType"),
+                            doc.getString("fileName")
+                        )
                     }
                     error = null
                 }
@@ -228,24 +287,59 @@ fun ConversationScreen(chatId: String, title: String) {
                         ),
                         shape = RoundedCornerShape(17.dp)
                     ) {
-                        Text(message.text, modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                            color = if (message.senderId == uid) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurface)
+                        Column(Modifier.padding(8.dp)) {
+                            if (message.attachmentUrl != null) {
+                                if (message.attachmentType == "image") {
+                                    AsyncImage(
+                                        model = message.attachmentUrl,
+                                        contentDescription = message.fileName ?: "Изображение",
+                                        modifier = Modifier.width(220.dp).height(180.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(message.attachmentUrl)))
+                                                }
+                                            },
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Text(
+                                        "📎 ${message.fileName ?: "Открыть файл"}",
+                                        modifier = Modifier.clickable {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(message.attachmentUrl)))
+                                            }
+                                        }.padding(8.dp),
+                                        color = if (message.senderId == uid) MaterialTheme.colorScheme.onPrimary
+                                            else MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            } else {
+                                Text(message.text, modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
+                                    color = if (message.senderId == uid) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
                     }
                 }
             }
         }
+        if (uploading) Text("Загружаю вложение…", modifier = Modifier.padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.primary)
         Row(
             Modifier.fillMaxWidth().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !uploading) {
+                Text("＋", fontSize = 23.sp, color = MaterialTheme.colorScheme.primary)
+            }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it },
                 modifier = Modifier.weight(1f), placeholder = { Text("Сообщение…") },
                 maxLines = 4, shape = RoundedCornerShape(22.dp)
             )
             IconButton(
-                enabled = draft.isNotBlank() && !sending,
+                enabled = draft.isNotBlank() && !sending && !uploading,
                 onClick = {
                     val text = draft.trim()
                     if (text.isNotEmpty() && uid.isNotBlank()) {

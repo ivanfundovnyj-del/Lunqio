@@ -117,11 +117,9 @@ private fun AuthScreen() {
                                     } else {
                                         val profile = hashMapOf<String, Any>(
                                             "uid" to uid,
-                                            "email" to cleanEmail,
                                             "displayName" to name.trim(),
                                             "username" to username.trim().removePrefix("@").lowercase(),
                                             "about" to "",
-                                            "phoneE164" to cleanPhone,
                                             "discoverableByPhone" to cleanPhone.isNotBlank(),
                                             "createdAt" to FieldValue.serverTimestamp(),
                                             "updatedAt" to FieldValue.serverTimestamp()

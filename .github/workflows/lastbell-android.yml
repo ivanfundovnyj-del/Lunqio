@@ -15,10 +15,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install SDK packages
-        run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Download Godot
         run: |
           mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates"
@@ -36,9 +34,6 @@ jobs:
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Export APK
         working-directory: LastBell
-        env:
-          ANDROID_HOME: ${{ runner.temp }}/android
-          ANDROID_SDK_ROOT: ${{ runner.temp }}/android
         run: |
           godot --headless --path . --editor --quit
           godot --headless --path . --export-debug "Android" ../LastBell-debug.apk

@@ -1,0 +1,1 @@
+Android build is configured with GitHub Actions. See .github/workflows/lastbell-android.yml. The build artifact is a debug APK; a successful run is required before installation.

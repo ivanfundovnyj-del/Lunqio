@@ -1,0 +1,1 @@
+Manual rebuild trigger for Lunqio OS APK after updating the Android home-screen chooser in Settings.

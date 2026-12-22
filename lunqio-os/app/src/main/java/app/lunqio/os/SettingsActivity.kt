@@ -18,7 +18,7 @@ class SettingsActivity:Activity() {
   root.addView(TextView(this).apply { text="Настройки Lunqio"; textSize=28f; typeface=Typeface.DEFAULT_BOLD; setTextColor(fg); setPadding(0,0,0,20) })
   row(root,"Стиль интерфейса",p.getString("mode","Hybrid")?:"Hybrid") { choose("mode",arrayOf("Hybrid","Apple","Samsung")) }
   row(root,"Тема",if(dark) "Тёмная" else "Светлая") { p.edit().putBoolean("dark",!dark).apply(); render() }
-  row(root,"Сделать Lunqio основным экраном","Настройки Android") { try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch(e:Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+  row(root,"Сделать Lunqio основным экраном","Показать системный запрос Android") { startActivity(Intent(this,MainActivity::class.java).setAction(MainActivity.ACTION_SET_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
   row(root,"Обои","Открыть системные обои") { try { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) } catch(e:Exception) {} }
   row(root,"О приложении","Lunqio OS 1.0") { AlertDialog.Builder(this).setMessage("Lunqio OS — Android launcher.").setPositiveButton("OK",null).show() }
   setContentView(root)

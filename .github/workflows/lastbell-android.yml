@@ -1,0 +1,51 @@
+name: Last Bell Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "LastBell/**"
+      - ".github/workflows/lastbell-android.yml"
+permissions:
+  contents: read
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+      - name: Download Godot
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Create debug keystore
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Export APK
+        working-directory: LastBell
+        env:
+          ANDROID_HOME: ${{ runner.temp }}/android
+          ANDROID_SDK_ROOT: ${{ runner.temp }}/android
+        run: |
+          godot --headless --path . --editor --quit
+          godot --headless --path . --export-debug "Android" ../LastBell-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastBell-Android-debug
+          path: LastBell-debug.apk
+          if-no-files-found: error
+          retention-days: 14

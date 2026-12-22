@@ -215,7 +215,7 @@ func _physics_process(delta:float)->void:
 	if Input.is_key_pressed(KEY_W):axis.y-=1
 	if Input.is_key_pressed(KEY_S):axis.y+=1
 	axis=axis.normalized()
-	var running:=held["run"] or Input.is_key_pressed(KEY_SHIFT)
+	var running: bool = bool(held["run"]) or Input.is_key_pressed(KEY_SHIFT)
 	var speed:=RUN_SPEED if running and stamina>1 else WALK_SPEED
 	if running and axis.length()>0.1:stamina=maxf(0,stamina-delta*20)
 	else:stamina=minf(100,stamina+delta*12)

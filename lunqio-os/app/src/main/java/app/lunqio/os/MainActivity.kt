@@ -52,8 +52,7 @@ class MainActivity : Activity() {
   root.addView(TextView(this).apply { text=date; textSize=13f; setTextColor(muted); setPadding(2,20,0,2) })
   root.addView(TextView(this).apply { text=if(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)<12) "Доброе утро ☀" else "Твой день. Твой стиль."; textSize=29f; typeface=Typeface.create("sans-serif",Typeface.BOLD); setTextColor(fg); setPadding(2,0,0,12) })
   val widgets=LinearLayout(this).apply { orientation=0; gravity=Gravity.CENTER_VERTICAL; }
-  widgets.addView(widget("✦","LUNQIO","Твоя цифровая
-пространство",0xff8a79ed.toInt()),LinearLayout.LayoutParams(0,132,1f).apply { rightMargin=6 })
+  widgets.addView(widget("✦","LUNQIO","Твоё цифровое пространство",0xff8a79ed.toInt()),LinearLayout.LayoutParams(0,132,1f).apply { rightMargin=6 })
   widgets.addView(widget("◷",SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date()),"Сегодня",0xff438fcb.toInt()),LinearLayout.LayoutParams(0,132,1f).apply { leftMargin=6 })
   root.addView(widgets)
   root.addView(TextView(this).apply { text="Приложения"; textSize=19f; typeface=Typeface.DEFAULT_BOLD; setTextColor(fg); setPadding(2,18,0,9) })

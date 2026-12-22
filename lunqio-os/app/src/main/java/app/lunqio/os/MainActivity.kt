@@ -90,8 +90,7 @@ class MainActivity : Activity() {
   }
  }
  private fun btn(s:String,act:()->Unit)=TextView(this).apply { text=s; textSize=25f; setTextColor(fg); gravity=Gravity.CENTER; setPadding(12,4,12,4); setOnClickListener{act()} }
- private fun dockBtn(s:String,t:String,act:()->Unit)=TextView(this).apply { text="$s
-$t"; textSize=11f; gravity=Gravity.CENTER; setTextColor(fg); setPadding(12,4,12,4); setOnClickListener{act()} }
+ private fun dockBtn(s:String,t:String,act:()->Unit)=TextView(this).apply { text="$s\n$t"; textSize=11f; gravity=Gravity.CENTER; setTextColor(fg); setPadding(12,4,12,4); setOnClickListener{act()} }
  private fun shape(c:Int,r:Float)=GradientDrawable().apply { setColor(c); cornerRadius=r }
  private fun menu() { AlertDialog.Builder(this).setTitle("Lunqio OS").setItems(arrayOf("Настройки","Сделать главным экраном","Сменить стиль","Обои","О приложении")) { _,i -> when(i) { 0->startActivity(Intent(this,SettingsActivity::class.java)); 1->showDefaultHomePrompt(); 2->choose(); 3->startActivity(Intent(Intent.ACTION_SET_WALLPAPER)); 4->AlertDialog.Builder(this).setMessage("Lunqio OS 1.0").setPositiveButton("OK",null).show() } }.show() }
  private fun choose() { val a=arrayOf("Hybrid","Apple","Samsung"); AlertDialog.Builder(this).setTitle("Стиль").setSingleChoiceItems(a,a.indexOf(p.getString("mode","Hybrid"))) { d,i->p.edit().putString("mode",a[i]).apply(); d.dismiss(); render() }.setNegativeButton("Отмена",null).show() }

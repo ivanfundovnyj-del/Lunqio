@@ -8,7 +8,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.os.Bundle
+import android.os.Bundle\nimport android.Manifest\nimport android.content.pm.PackageManager
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
@@ -21,7 +21,7 @@ class MainActivity : Activity() {
  private lateinit var grid:GridLayout
  private lateinit var search:EditText
  private var all=false
- override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); render(); if(intent?.action==ACTION_SET_HOME || !p.getBoolean("home_prompted",false)) { p.edit().putBoolean("home_prompted",true).apply(); showDefaultHomePrompt() } }
+ override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); render(); if(intent?.action==ACTION_SET_HOME || !p.getBoolean("home_prompted",false)) { p.edit().putBoolean("home_prompted",true).apply(); requestNotificationPermission(); showDefaultHomePrompt() } }
  override fun onNewIntent(intent:Intent) { super.onNewIntent(intent); setIntent(intent); if(intent.action==ACTION_SET_HOME) showDefaultHomePrompt() }
  override fun onResume() { super.onResume(); if(::grid.isInitialized) render() }
  private fun showDefaultHomePrompt() {
@@ -40,7 +40,7 @@ class MainActivity : Activity() {
   val i=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
   return packageManager.resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName==packageName
  }
- private fun postHomeNotification() {
+ private fun requestNotificationPermission() {\n  if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),REQ_NOTIFICATIONS) } else postHomeNotification()\n }\n override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) { super.onRequestPermissionsResult(requestCode,permissions,grantResults); if(requestCode==REQ_NOTIFICATIONS && grantResults.isNotEmpty() && grantResults[0]==PackageManager.PERMISSION_GRANTED) postHomeNotification() }\n private fun postHomeNotification() {
   val nm=getSystemService(NotificationManager::class.java) ?: return
   val channel="lunqio_home_setup"
   if(Build.VERSION.SDK_INT>=26) nm.createNotificationChannel(NotificationChannel(channel,"Настройка Lunqio OS",NotificationManager.IMPORTANCE_HIGH).apply { description="Напоминание выбрать Lunqio главным экраном" })
@@ -89,5 +89,5 @@ class MainActivity : Activity() {
  private fun shape(c:Int,r:Float)=GradientDrawable().apply { setColor(c); cornerRadius=r }
  private fun menu() { AlertDialog.Builder(this).setTitle("Lunqio OS").setItems(arrayOf("Настройки","Сделать главным экраном","Сменить стиль","Обои","О приложении")) { _,i -> when(i) { 0->startActivity(Intent(this,SettingsActivity::class.java)); 1->showDefaultHomePrompt(); 2->choose(); 3->startActivity(Intent(Intent.ACTION_SET_WALLPAPER)); 4->AlertDialog.Builder(this).setMessage("Lunqio OS 1.0").setPositiveButton("OK",null).show() } }.show() }
  private fun choose() { val a=arrayOf("Hybrid","Apple","Samsung"); AlertDialog.Builder(this).setTitle("Стиль").setSingleChoiceItems(a,a.indexOf(p.getString("mode","Hybrid"))) { d,i->p.edit().putString("mode",a[i]).apply(); d.dismiss(); render() }.setNegativeButton("Отмена",null).show() }
- companion object { const val ACTION_SET_HOME="app.lunqio.os.SET_HOME"; const val REQ_HOME=701 }
+ companion object { const val ACTION_SET_HOME="app.lunqio.os.SET_HOME"; const val REQ_HOME=701; const val REQ_NOTIFICATIONS=702 }
 }

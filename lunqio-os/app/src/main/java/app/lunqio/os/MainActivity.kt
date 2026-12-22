@@ -3,7 +3,6 @@ package app.lunqio.os
 import android.app.*
 import android.app.role.RoleManager
 import android.content.*
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable

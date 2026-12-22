@@ -59,7 +59,6 @@ class SettingsActivity:Activity() {
   val i=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
   return packageManager.resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName==packageName
  }
- override fun onResume() { super.onResume(); if(::class.java != null) { /* refresh displayed status on return */ } }
  private fun row(root:LinearLayout,title:String,value:String,click:()->Unit) {
   val b=LinearLayout(this).apply { orientation=1; setPadding(18,15,18,15); background=GradientDrawable().apply { setColor(if(dark) 0xff293448.toInt() else Color.WHITE); cornerRadius=25f }; setOnClickListener{click()} }
   b.addView(TextView(this).apply { text=title; textSize=16f; typeface=Typeface.DEFAULT_BOLD; setTextColor(fg) })

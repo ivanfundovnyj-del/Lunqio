@@ -36,11 +36,22 @@ jobs:
         run: |
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Configure Godot Android export
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
       - name: Export APK
         working-directory: LastBell
         run: |
           godot --headless --path . --editor --quit
           godot --headless --path . --export-debug "Android" ../LastBell-debug.apk
+          test -s ../LastBell-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

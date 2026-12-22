@@ -1,5 +1,5 @@
 name: Build Lunqio OS APK
-# Re-run with corrected Android SDK package configuration
+# Build latest Lunqio OS launcher sources after Kotlin string fix
 on:
   push:
     branches: [lunqio-os-launcher]

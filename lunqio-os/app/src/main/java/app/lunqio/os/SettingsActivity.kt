@@ -2,6 +2,7 @@ package app.lunqio.os
 import android.app.*
 import android.app.role.RoleManager
 import android.content.*
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings

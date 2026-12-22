@@ -1,4 +1,5 @@
 name: Build Lunqio OS APK
+# Re-run with corrected Android SDK package configuration
 on:
   push:
     branches: [lunqio-os-launcher]
